@@ -33,7 +33,6 @@ a {
 .form label{
     margin:0 10px 3px 0;
     padding:0;
-    font-weight: bold;
 }
 textarea {
     white-space: pre;
@@ -85,6 +84,50 @@ select
     box-shadow:none;
     -moz-box-shadow:none;
     -webkit-box-shadow:none;
+}
+
+/* Interval Configuration Styles */
+.interval-fields-container {
+    display: flex;
+    gap: 20px;
+    margin-bottom: 10px;
+}
+
+.interval-field-group {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+#interval-lock-select {
+    padding: 6px 10px;
+    background: #ffffff;
+    border-radius: 3px;
+    font-size: 0.9em;
+    transition: all 0.3s ease;
+    width: 160px;
+    flex-shrink: 0;
+}
+
+#interval-lock-select:hover {
+    background: #f0f0f0;
+}
+
+#interval-lock-select:focus {
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(17, 102, 86, 0.2);
+}
+
+
+@media (max-width: 768px) {
+    .interval-fields-container {
+        flex-direction: column;
+        gap: 10px;
+    }
+    .interval-lock-container {
+        flex-direction: column;
+        gap: 10px;
+    }
 }
 </style>
 <script src='https://cdn.plot.ly/plotly-2.29.1.min.js'></script>
@@ -730,15 +773,99 @@ function updateCoCTableHeading() {
     }
 }
 
-
 function loadExample() {
     document.getElementById("length").value = EXAMPLE_LENGTH;
     document.getElementById("unit").value = "Mb";
     document.getElementById("data").value = EXAMPLE_POSITIONS.replaceAll(";", "\n");
     document.querySelector('input[name="data_type"][value="genetic_data"]').checked = true;
+    syncIntervalValues();
+}
+
+// Interval Configuration
+let intervalConfigTimeout = null;
+
+function initIntervalConfiguration() {
+    const numberInput = document.getElementById('number_of_intervals');
+    const lengthInput = document.getElementById('interval_length');
+    const lockSelect = document.getElementById('interval-lock-select');
+    const chromosomeLengthInput = document.getElementById('length');
+
+    updateFieldVisibility();
+    syncIntervalValues();
+
+    lockSelect.addEventListener('change', (e) => {
+        setLockMode(e.target.value);
+    });
+
+    numberInput.addEventListener('input', () => {
+        clearTimeout(intervalConfigTimeout);
+        intervalConfigTimeout = setTimeout(() => {
+            syncIntervalValues();
+        }, 100);
+    });
+
+    lengthInput.addEventListener('input', () => {
+        clearTimeout(intervalConfigTimeout);
+        intervalConfigTimeout = setTimeout(() => {
+            syncIntervalValues();
+        }, 100);
+    });
+
+    chromosomeLengthInput.addEventListener('change', () => {
+        syncIntervalValues();
+    });
+}
+
+function setLockMode(mode) {
+    document.getElementById('interval-lock-select').value = mode;
+    updateFieldVisibility();
+}
+
+function updateFieldVisibility() {
+    const numberInput = document.getElementById('number_of_intervals');
+    const lengthInput = document.getElementById('interval_length');
+    const numberGroup = document.querySelector('[data-field="number"]');
+    const lengthGroup = document.querySelector('[data-field="length"]');
+    const lockedValue = document.getElementById('interval-lock-select').value;
+
+    if (lockedValue === 'number') {
+        numberInput.disabled = false;
+        lengthInput.disabled = true;
+    } else if (lockedValue === 'length')  {
+        lengthInput.disabled = false;
+        numberInput.disabled = true;
+    }
+}
+
+function syncIntervalValues() {
+    const numberInput = document.getElementById('number_of_intervals');
+    const lengthInput = document.getElementById('interval_length');
+    const lockSelect = document.getElementById('interval-lock-select');
+    const lengthStr = document.getElementById('length').value;
+    const chromosomeLength = parseFloat(lengthStr);
+    const lockedValue = lockSelect.value;
+
+    if (isNaN(chromosomeLength) || chromosomeLength <= 0) {
+        return;
+    }
+
+    if (lockedValue === 'number') {
+        const numIntervals = parseInt(numberInput.value);
+        if (isNaN(numIntervals) || numIntervals < 1) {
+            return;
+        }
+        lengthInput.value = (chromosomeLength / numIntervals).toFixed(3);
+    } else if (lockedValue === 'length') {
+        const intervalLength = parseFloat(lengthInput.value);
+        if (isNaN(intervalLength) || intervalLength <= 0) {
+            return;
+        }
+        numberInput.value = Math.round(chromosomeLength / intervalLength);
+    }
 }
 
 document.addEventListener('DOMContentLoaded', updateCoCTableHeading);
+document.addEventListener('DOMContentLoaded', initIntervalConfiguration);
 </script>
 
 </head>
@@ -751,24 +878,24 @@ document.addEventListener('DOMContentLoaded', updateCoCTableHeading);
     <h2>Input</h2>
     <form id="input_form" action="javascript:calcQuantities()">
     <ul class="form">
-        <li style="display: flex; align-items: center; gap: 10px;">
+        <li style="display: flex; align-items: center; gap: 10px;" title="Specify the total length of the chromosome and the unit of measurement. This affects how results are reported.">
         <input type="text" id="length" name="length" value="1" required style="width: 80px;">
-        <label for="length">Chromosome length</label>
+        <label for="length" style="font-weight: bold;">Chromosome length</label>
+        <label for="unit">in units of</label>
         <input type="text" id="unit" name="unit" value="Mb" style="width: 40px;">
-        <label for="unit">Unit</label>
         </li>
-        <li><label for="data">Observed crossover positions: <br /><span style="font-weight: normal;">
+        <li><label for="data" style="font-weight: bold;">Observed crossover positions: <br /><span style="font-weight: normal;">
                     One line per sample (sample count is number of lines)<br />
                     CO positions (normalized to chromosome length) are denoted by comma-separated values<br />
                     Samples without COs should be empty lines or contain the text “none”</span></label><br />
 
-        <textarea name="data" id="data" cols="60" rows="30"></textarea>
+        <textarea name="data" id="data" cols="60" rows="30" title="Enter observed crossover positions from your data. Each line represents one sample, with comma-separated CO positions normalized to chromosome length."></textarea>
         <div style="display: flex; gap: 15px; margin: 5px 0;">
-            <label style="display: flex; align-items: center; gap: 3px; font-weight: normal;">
+            <label style="display: flex; align-items: center; gap: 3px;">
                 <input type="radio" name="data_type" value="genetic_data" checked>
                 Genetic data
                 </label>
-            <label style="display: flex; align-items: center; gap: 3px; font-weight: normal;">
+            <label style="display: flex; align-items: center; gap: 3px;">
                 <input type="radio" name="data_type" value="cytological_data">
                 Cytological data
             </label>
@@ -781,22 +908,40 @@ document.addEventListener('DOMContentLoaded', updateCoCTableHeading);
             <span>Randomize input data by shuffling crossover positions </span>
         </div>
         </li>
-        <label>Numerical parameters:</label>
-        <li><input type="number" id="number_of_intervals" value="15" step="1" min="1" style="width: 60px;"><label for="number_of_intervals"> <span style="font-weight: normal;">Number of intervals (for Coefficient of coincidence and histogram)</span>
-                </label> </li>
-        <li><input type="number" id="bootstrap_repetitions" value="200" step="1" min="1" style="width: 60px;"><label for="bootstrap_repetitions"> <span style="font-weight: normal;">Bootstrapping repetitions (for calculation of errors)</span></label> </li>
-        <li>
-            <label>Implementation method of Coefficient of coincidence:</label>
+        <li><label style="font-weight: bold;">Numerical parameters:</label></li>
+        <li title="Configure intervals for calculating coefficient of coincidence and histograms: set either the number of intervals or approximate interval length. These values are automatically synchronized based on chromosome length.">
+        <div class="interval-fields-container">
+            <div class="interval-field-group" data-field="number">
+                <label class="interval-field-label" for="number_of_intervals">Number of intervals</label>
+                <input type="number" id="number_of_intervals" value="15" step="1" min="1" max="1000">
+            </div>
+
+            <div class="interval-field-group" data-field="length">
+                <label class="interval-field-label" for="interval_length">Approximate interval length</label>
+                <input type="number" id="interval_length" value="2.03" step="0.01" min="0.01">
+            </div>
+        </div>
+
+        <label class="interval-lock-label">Keep constant when chromosome length changes:</label>
+        <select id="interval-lock-select">
+            <option value="number">Number of intervals</option>
+            <option value="length">Interval length</option>
+        </select>
+        </li>
+        <li title="Number of bootstrap repetitions for error estimation. More repetitions increase accuracy but take longer to compute."><input type="number" id="bootstrap_repetitions" value="200" step="1" min="1" style="width: 60px;"><label
+                for="bootstrap_repetitions"> <span>Bootstrapping repetitions (for calculation of errors)</span></label> </li>
+        <li title="Choose the method for calculating the Coefficient of Coincidence (CoC).">
+            <label style="font-weight: bold;">Implementation method of Coefficient of coincidence:</label>
                 <div style="display: flex; flex-direction: column; gap: 5px; margin: 5px 0;">
-            <label style="display: flex; align-items: center; gap: 3px; font-weight: normal;">
+            <label style="display: flex; align-items: center; gap: 3px;">
                 <input type="radio" name="analysis_type" value="mwhite" onchange="updateCoCTableHeading()">
                 1. Implementation by <a href="https://github.com/mwhite4/MADpatterns/blob/master/interval_analysis.m">M. White</a>
             </label>
-            <label style="display: flex; align-items: center; gap: 3px; font-weight: normal;">
+            <label style="display: flex; align-items: center; gap: 3px;">
                 <input type="radio" name="analysis_type" value="total_average" checked onchange="updateCoCTableHeading()">
                 2. Ratio of the observed and expected number of COs with a certain interval distance.
             </label>
-            <label style="display: flex; align-items: center; gap: 3px; font-weight: normal;">
+            <label style="display: flex; align-items: center; gap: 3px;">
                 <input type="radio" name="analysis_type" value="mernst" onchange="updateCoCTableHeading()">
                 3. Implementation from <a href="https://doi.org/10.1038/s41467-024-53054-2">Ernst et al. (2024)</a>.
             </label>
@@ -811,14 +956,25 @@ document.addEventListener('DOMContentLoaded', updateCoCTableHeading);
     <li>Several quantities below will be reported as mean ± standard error, whereas the standard error of the Coefficient of Coincidence (CoC) is shown with error bars. The standard error is determined using bootstrapping. Consequently, the standard error will change slightly with each calculation.
     For the second implementation of the CoC curve, the number of observed and expected (in case of absent interference) CO pairs is given.
     </li>
-    <li><label for="output_Lint">Interference length:</label><input type="text" id="output_Lint" name="output_Lint" disabled></li>
-    <li><label for="output_data">Additional analysis:</label><textarea name="output_data" id="output_data" cols="60" rows="15" disabled></textarea></li>
+    <li title="The length over which interference is effective. This represents the region around a crossover where the probability of additional crossovers is reduced."><label for="output_Lint" style="font-weight: bold;">Interference length:</label><input type="text" id="output_Lint"
+            name="output_Lint" disabled></li>
+    <li title="Summary of additional analysis results, including statistical measures and interpretation of the crossover interference patterns."><label for="output_data" style="font-weight: bold;">Additional analysis:</label><textarea name="output_data"
+            id="output_data" cols="60" rows="15" disabled></textarea></li>
     <div id='CoC_plot'></div>
     <div id='histogram'></div>
     <div id='histogram_positions'></div>
-    <li><label for="CoC_data">Coefficient of Coincidence (CoC):<br /><span id="CoC_label_text" style="font-weight: normal;">Distance &emsp; &emsp; &emsp; &emsp; CoC values &emsp; &emsp; &emsp;  CoC error &emsp; &emsp; &emsp; &emsp; N_obs &emsp; N_exp </span></label><textarea name="CoC_data" id="CoC_data" cols="60" rows="15" disabled></textarea></li>
-    <li><label for="hist_data">Distribution of inter-CO Distances:<br /><span id="hist_label_text" style="font-weight: normal;">Distance &emsp; &emsp; &emsp; &emsp; Expected Density &emsp; Observed Density</span></label><textarea name="hist_data" id="hist_data" cols="60" rows="15" disabled></textarea></li>
-    <li><label for="hist_pos_data">Distribution of CO positions:<br /><span id="hist_pos_label_text" style="font-weight: normal;">Position &emsp; &emsp; &emsp; &emsp; Frequency</span></label><textarea name="hist_pos_data" id="hist_pos_data" cols="60" rows="15" disabled></textarea></li>
+    <li title="Coefficient of Coincidence (CoC) values as a function of map distance. CoC measures the degree of interference, where values less than 1 indicate positive interference."><label for="CoC_data" style="font-weight: bold;">Coefficient of Coincidence (CoC):<br /><span id="CoC_label_text"
+                style="font-weight: normal;">Distance &emsp; &emsp; &emsp; &emsp; CoC values &emsp; &emsp; &emsp; CoC error
+                &emsp; &emsp; &emsp; &emsp; N_obs &emsp; N_exp </span></label><textarea name="CoC_data" id="CoC_data"
+            cols="60" rows="15" disabled></textarea></li>
+    <li title="Distribution of distances between consecutive crossovers. Shows how the probability of observing crossovers varies with distance."><label for="hist_data" style="font-weight: bold;">Distribution of inter-CO Distances:<br /><span
+                id="hist_label_text" style="font-weight: normal;">Distance &emsp; &emsp; &emsp; &emsp; Expected Density
+                &emsp; Observed Density</span></label><textarea name="hist_data" id="hist_data" cols="60" rows="15"
+            disabled></textarea></li>
+    <li title="Distribution of crossover positions along the chromosome. Shows how crossovers are distributed across the chromosome length."><label for="hist_pos_data" style="font-weight: bold;">Distribution of CO positions:<br /><span
+                id="hist_pos_label_text" style="font-weight: normal;">Position &emsp; &emsp; &emsp; &emsp;
+                Frequency</span></label><textarea name="hist_pos_data" id="hist_pos_data" cols="60" rows="15"
+            disabled></textarea></li>
     </ul></form>
 </div>
 </body>
