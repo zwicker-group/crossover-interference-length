@@ -2,7 +2,7 @@
 /.pydevproject
 /Debug
 __pycache__
-.ruff_cache
 .vscode
+.ruff_cache
 
 tests/javascript/extracted_from_html.mjs
