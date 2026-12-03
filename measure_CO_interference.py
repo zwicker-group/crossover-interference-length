@@ -1,7 +1,7 @@
-from itertools import product
 from random import sample
-from scipy.stats import gamma
+
 import numpy as np
+from scipy.stats import gamma
 
 default_parameters = {'length': 1, 'NUM_BOOTSTRAP_SAMPLES': 100, 'MAX_SIZE': 1e7, 'NUM_INTERVALS': 15,
                       'COC_IMPLEMENTATION': 'mernst', 'GENETIC_DATA': False}
@@ -126,7 +126,7 @@ def get_expected_distances(data_positions: np.array, parameters: dict, only_adja
     return np.sort(distances_expected)
 
 
-def get_data_sample(data_positions: np.array, sample_size: int = None):
+def get_data_sample(data_positions: np.array, sample_size: int | None = None):
     """
     Generate a random sub-set of samples with a certain sample size.
     :param data_positions: 2D array of crossover positions.
@@ -250,7 +250,7 @@ def coefficient_of_coincidence_total_average(data_positions: np.array, parameter
     number_of_samples = np.shape(data_positions)[0]
     num_of_intervals = parameters['NUM_INTERVALS']
     event_per_interval = np.zeros((number_of_samples, num_of_intervals))
-    pattern_per_interval = np.zeros((number_of_samples, num_of_intervals))
+    np.zeros((number_of_samples, num_of_intervals))
     observed_double_event_frequency_per_interval = np.zeros((num_of_intervals, num_of_intervals))
     expected_double_event_frequency_per_interval = np.zeros((num_of_intervals, num_of_intervals))
     coc_x = parameters['length'] * np.linspace(0, 1 - 1 / num_of_intervals, num_of_intervals)

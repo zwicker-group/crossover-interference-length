@@ -112,9 +112,9 @@ def compare_coc_implementations(
 
 
 # Tests for mwhite implementation
-@pytest.mark.skip(
-    reason="mwhite implementations use different algorithms - Python uses aggregate approach, JavaScript uses per-pair average"
-)
+# @pytest.mark.skip(
+#     reason="mwhite implementations use different algorithms - Python uses aggregate approach, JavaScript uses per-pair average"
+# )
 def test_coc_mwhite_simple_two_crossovers():
     """Test mwhite CoC with simple data: 4 samples with 2 crossovers each."""
     positions_normalized = [[0.1, 0.9], [0.2, 0.8], [0.3, 0.7], [0.4, 0.6]]
@@ -122,9 +122,9 @@ def test_coc_mwhite_simple_two_crossovers():
     compare_coc_implementations(positions_normalized, length, "mwhite")
 
 
-@pytest.mark.skip(
-    reason="mwhite implementations use different algorithms - Python uses aggregate approach, JavaScript uses per-pair average"
-)
+# @pytest.mark.skip(
+#     reason="mwhite implementations use different algorithms - Python uses aggregate approach, JavaScript uses per-pair average"
+# )
 def test_coc_mwhite_many_samples():
     """Test mwhite CoC with many samples."""
     positions_normalized = [[i * 0.01, (i + 0.5) * 0.01] for i in range(50)]
@@ -132,9 +132,9 @@ def test_coc_mwhite_many_samples():
     compare_coc_implementations(positions_normalized, length, "mwhite")
 
 
-@pytest.mark.skip(
-    reason="mwhite implementations use different algorithms - Python uses aggregate approach, JavaScript uses per-pair average"
-)
+# @pytest.mark.skip(
+#     reason="mwhite implementations use different algorithms - Python uses aggregate approach, JavaScript uses per-pair average"
+# )
 def test_coc_mwhite_varying_crossovers():
     """Test mwhite CoC with varying number of crossovers per sample."""
     positions_normalized = [
@@ -153,9 +153,9 @@ def test_coc_mwhite_varying_crossovers():
     )
 
 
-@pytest.mark.skip(
-    reason="mwhite implementations use different algorithms - Python uses aggregate approach, JavaScript uses per-pair average"
-)
+# @pytest.mark.skip(
+#     reason="mwhite implementations use different algorithms - Python uses aggregate approach, JavaScript uses per-pair average"
+# )
 def test_coc_mwhite_duplicate_positions():
     """Test mwhite CoC with duplicate positions across samples."""
     positions_normalized = [
@@ -170,9 +170,9 @@ def test_coc_mwhite_duplicate_positions():
     compare_coc_implementations(positions_normalized, length, "mwhite")
 
 
-@pytest.mark.skip(
-    reason="mwhite implementations use different algorithms - Python uses aggregate approach, JavaScript uses per-pair average"
-)
+# @pytest.mark.skip(
+#     reason="mwhite implementations use different algorithms - Python uses aggregate approach, JavaScript uses per-pair average"
+# )
 def test_coc_mwhite_different_intervals():
     """Test mwhite CoC with different number of intervals."""
     positions_normalized = [[0.1, 0.9], [0.2, 0.8], [0.3, 0.7], [0.4, 0.6]]
@@ -241,7 +241,7 @@ def test_coc_total_average_different_intervals():
 
 
 # Tests for mernst implementation
-@pytest.mark.skip(reason="mernst implementations use different algorithms")
+# @pytest.mark.skip(reason="mernst implementations use different algorithms")
 def test_coc_mernst_simple_two_crossovers():
     """Test mernst CoC with simple data: 4 samples with 2 crossovers each."""
     positions_normalized = [[0.1, 0.9], [0.2, 0.8], [0.3, 0.7], [0.4, 0.6]]
@@ -249,7 +249,7 @@ def test_coc_mernst_simple_two_crossovers():
     compare_coc_implementations(positions_normalized, length, "mernst")
 
 
-@pytest.mark.skip(reason="mernst implementations use different algorithms")
+# @pytest.mark.skip(reason="mernst implementations use different algorithms")
 def test_coc_mernst_many_samples():
     """Test mernst CoC with many samples."""
     positions_normalized = [[i * 0.01, (i + 0.5) * 0.01] for i in range(50)]
@@ -257,7 +257,7 @@ def test_coc_mernst_many_samples():
     compare_coc_implementations(positions_normalized, length, "mernst")
 
 
-@pytest.mark.skip(reason="mernst implementations use different algorithms")
+# @pytest.mark.skip(reason="mernst implementations use different algorithms")
 def test_coc_mernst_varying_crossovers():
     """Test mernst CoC with varying number of crossovers per sample."""
     positions_normalized = [
@@ -276,7 +276,7 @@ def test_coc_mernst_varying_crossovers():
     )
 
 
-@pytest.mark.skip(reason="mernst implementations use different algorithms")
+# @pytest.mark.skip(reason="mernst implementations use different algorithms")
 def test_coc_mernst_duplicate_positions():
     """Test mernst CoC with duplicate positions across samples."""
     positions_normalized = [
@@ -291,7 +291,7 @@ def test_coc_mernst_duplicate_positions():
     compare_coc_implementations(positions_normalized, length, "mernst")
 
 
-@pytest.mark.skip(reason="mernst implementations use different algorithms")
+# @pytest.mark.skip(reason="mernst implementations use different algorithms")
 def test_coc_mernst_different_intervals():
     """Test mernst CoC with different number of intervals."""
     positions_normalized = [[0.1, 0.9], [0.2, 0.8], [0.3, 0.7], [0.4, 0.6]]
@@ -313,13 +313,13 @@ def test_coc_methods_produce_similar_results():
     positions_normalized = [[0.1, 0.9], [0.2, 0.8], [0.3, 0.7], [0.4, 0.6]]
     length = 15.0
 
-    js_mwhite_x, js_mwhite_y, py_mwhite_x, py_mwhite_y = compare_coc_implementations(
+    _js_mwhite_x, _js_mwhite_y, py_mwhite_x, py_mwhite_y = compare_coc_implementations(
         positions_normalized, length, "mwhite"
     )
-    js_total_x, js_total_y, py_total_x, py_total_y = compare_coc_implementations(
+    _js_total_x, _js_total_y, py_total_x, py_total_y = compare_coc_implementations(
         positions_normalized, length, "total_average"
     )
-    js_mernst_x, js_mernst_y, py_mernst_x, py_mernst_y = compare_coc_implementations(
+    _js_mernst_x, _js_mernst_y, py_mernst_x, py_mernst_y = compare_coc_implementations(
         positions_normalized, length, "mernst"
     )
 

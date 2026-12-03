@@ -5,8 +5,8 @@
 
 import numpy as np
 import pytest
-
 from conftest import call_javascript
+
 from measure_CO_interference import init_parameters, interference_length
 
 

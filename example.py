@@ -1,4 +1,5 @@
 from numpy import genfromtxt
+
 from measure_CO_interference import *
 
 if __name__ == "__main__":
@@ -21,6 +22,6 @@ if __name__ == "__main__":
                 # Calculating the coefficient of coincidence curve
                 coc_x, coc_y, coc_y_std = coefficient_of_coincidence(data_x, parameters=my_params)
                 print(genotype, sex, chr_idx + 1)
-                for key in results.keys():
+                for key in results:
                     print(key + ': ' + str(results[key]))
                 print('Coefficient of coincidence: ', np.stack((coc_x, coc_y, coc_y_std)).T, '\n')
