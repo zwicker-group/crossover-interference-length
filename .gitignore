@@ -1,3 +1,8 @@
 /.project
 /.pydevproject
-/.vscode
+/Debug
+__pycache__
+.vscode
+.ruff_cache
+
+tests/javascript/extracted_from_html.mjs
