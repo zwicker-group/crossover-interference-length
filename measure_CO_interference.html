@@ -230,7 +230,7 @@
             for (let line of data) {
                 variance += (line.length - mean) * (line.length - mean) / count;
             }
-            return [mean, Math.sqrt(variance / (count))];
+            return [mean, Math.sqrt(variance / count)];
         }
 
 
