@@ -429,53 +429,59 @@
         }
 
         function calcCoC_mwhite(positions, length, number_of_intervals) {
-            // calculate the coefficient of coincidence curve
-            // Implementation based on the approach in https://github.com/mwhite4/MADpatterns/blob/master/interval_analysis.m
+            // positions: array of arrays of ABSOLUTE crossover positions in [0, length]
+            // length: object length
+            // number_of_intervals: N
 
-            let sample_size = positions.length;
-            let pattern_per_interval = Array(sample_size).fill().map(_ => Array(number_of_intervals).fill(0.));
-            let observed_pattern_frequency_per_distance = Array(number_of_intervals).fill().map(_ => Array(number_of_intervals).fill(0));
-            let observed_pattern_frequency_per_interval = new Float32Array(number_of_intervals);
-            var sample_idx = 0;
-            for (let sample of positions) {
+            const N = number_of_intervals;
+            const sample_size = positions.length;
+            const pattern_per_interval = Array(sample_size).fill().map(() => Array(N).fill(0.0));
+            const observed_pair = Array(N).fill().map(() => Array(N).fill(0.0));
+            const freq = new Float64Array(N);
+
+            for (let s = 0; s < sample_size; s++) {
+                const sample = positions[s];
                 for (let i = 0; i < sample.length; i++) {
-                    let ni = Math.floor(sample[i] / length * number_of_intervals);
-                    pattern_per_interval[sample_idx][ni] = 1.0;
-                }
-                for (let i = 0; i < number_of_intervals; i++) {
-                    observed_pattern_frequency_per_interval[i] += pattern_per_interval[sample_idx][i] / sample_size;
-                    for (let j = i + 1; j < number_of_intervals; j++) {
-                        observed_pattern_frequency_per_distance[i][j - i] += pattern_per_interval[sample_idx][i] * pattern_per_interval[sample_idx][j] / sample_size;
+                    const x = sample[i];
+                    if (Number.isNaN(x)) continue;
+                    const normalized = x / length;
+                    if (normalized >= 0.0 && normalized < 1.0) {
+                        pattern_per_interval[s][Math.floor(normalized * N)] = 1.0;
                     }
                 }
-                sample_idx++;
+                for (let i = 0; i < N; i++) {
+                    freq[i] += pattern_per_interval[s][i] / sample_size;
+                    for (let j = i + 1; j < N; j++) {
+                        observed_pair[i][j - i] +=
+                            (pattern_per_interval[s][i] * pattern_per_interval[s][j]) / sample_size;
+                    }
+                }
             }
 
-            // average statistics for each separation distance
-            let dists = new Float32Array(number_of_intervals);
-            let coc = new Float32Array(number_of_intervals);
-            let n = new Uint32Array(number_of_intervals);
-            for (let i = 0; i < number_of_intervals; i++) {
-                dists[i] = i * length / number_of_intervals;
-                for (let j = i + 1; j < number_of_intervals; j++) {
-                    let d = Math.abs(j - i);
-                    let rAB = observed_pattern_frequency_per_distance[i][d];
-                    if (rAB > 0) {
-                        let rA = observed_pattern_frequency_per_interval[i];
-                        let rB = observed_pattern_frequency_per_interval[j];
-                        coc[d] += rAB / rA / rB;
+            const dists = new Float64Array(N);
+            const coc = new Float64Array(N);
+            const n = new Uint32Array(N);
+
+            for (let i = 0; i < N; i++) {
+                dists[i] = (i * length) / N;
+                for (let j = i + 1; j < N; j++) {
+                    const d = j - i;
+                    const rA = freq[i];
+                    const rB = freq[j];
+                    // A pair is valid (non-NaN) iff expected = rA*rB > 0.
+                    if (rA > 0 && rB > 0) {
+                        coc[d] += observed_pair[i][d] / (rA * rB);
+                        n[d]++;
                     }
-                    n[d]++;
                 }
             }
-            for (let d = 0; d < number_of_intervals; d++) {
-                if (n[d] > 0) {
-                    coc[d] /= n[d];
-                }
+
+            for (let d = 1; d < N; d++) {
+                coc[d] = n[d] > 0 ? coc[d] / n[d] : NaN;
             }
+
             return [dists.subarray(1), coc.subarray(1)];
         }
-
 
         function calcCoC_total_average(positions, length, number_of_intervals, compute_sample_sizes = false) {
             // calculate the coefficient of coincidence curve
