@@ -6,14 +6,24 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Measure Crossover Interference</title>
     <style>
+        :root {
+            --accent: #116656;
+            --accent-hover: #199981;
+            --background: #DDDED6;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
         body {
             font: 13px "Lucida Sans Unicode", "Lucida Grande", sans-serif;
-            background: #DDDED6;
+            background: var(--background);
         }
 
         .body {
-            margin: 10px;
             max-width: 800px;
+            margin: 10px;
         }
 
         h2 {
@@ -21,7 +31,7 @@
         }
 
         a {
-            color: #116656;
+            color: var(--accent);
         }
 
         .misc_link {
@@ -30,95 +40,85 @@
             text-indent: -2em;
         }
 
-        .form li {
+        .form {
             padding: 0;
-            display: block;
             list-style: none;
-            margin: 20px 0 0 0;
+        }
+
+        .form li {
+            margin-top: 20px;
         }
 
         .form label {
             margin: 0 10px 3px 0;
-            padding: 0;
         }
 
-        textarea {
-            white-space: pre;
-            overflow: auto;
-        }
-
-        .form input[type=text],
-        .form input[type=number],
-        textarea,
-        select {
+        /* Text, numeric, and multi-line input fields */
+        .form input[type="text"],
+        .form input[type="number"],
+        .form textarea {
             width: 100%;
-            box-sizing: border-box;
-            -webkit-box-sizing: border-box;
-            -moz-box-sizing: border-box;
-            border: 1px solid #116656;
-            padding: 7px;
             margin: 3px 0;
-            transition: all 0.30s ease-in-out;
-            -webkit-transition: all 0.30s ease-in-out;
-            -moz-transition: all 0.30s ease-in-out;
-            -ms-transition: all 0.30s ease-in-out;
-            -o-transition: all 0.30s ease-in-out;
+            padding: 7px;
+            border: 1px solid var(--accent);
             outline: none;
+            transition: box-shadow 0.2s ease;
+        }
+
+        .form input[type="text"]:focus,
+        .form input[type="number"]:focus,
+        .form textarea:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 8px var(--accent);
         }
 
         .form input:disabled,
         .form textarea:disabled {
-            background: #DDDED6;
             color: black;
+            background: var(--background);
         }
 
-        .form input[type=text]:focus,
-        .form input[type=number]:focus,
-        .form textarea:focus,
-        .form select:focus {
-            -moz-box-shadow: 0 0 8px #116656;
-            -webkit-box-shadow: 0 0 8px #116656;
-            box-shadow: 0 0 8px #116656;
-            border: 1px solid #116656;
+        /* Radio buttons and their labels */
+        .form label:has(input[type="radio"]) {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            cursor: pointer;
         }
 
-        input[type="radio"]:focus-visible {
-            outline: 2px solid #116656;
+        .form input[type="radio"] {
+            width: auto;
+            margin: 0;
+            padding: 0;
+            accent-color: var(--accent);
+        }
+
+        .form input[type="radio"]:focus-visible {
+            outline: 2px solid var(--accent);
             outline-offset: 2px;
         }
 
-        .form input[type=submit],
-        .form input[type=button] {
+        /* Submit and ordinary button inputs */
+        .form input[type="submit"],
+        .form input[type="button"] {
             width: 100%;
-            background: #116656;
-            padding: 8px 15px 8px 15px;
-            border: none;
-            color: #fff;
-        }
-
-        .form input[type=submit]:hover,
-        .form input[type=button]:hover {
-            background: #199981;
-            box-shadow: none;
-            -moz-box-shadow: none;
-            -webkit-box-shadow: none;
-        }
-
-        /* Interval Configuration Styles */
-        .interval-fields-container {
-            display: flex;
-            flex-direction: row;
-            gap: 20px;
+            padding: 8px 15px;
+            color: white;
+            background: var(--accent);
             border: 0;
-            padding: 0;
-            margin: 10px 0;
+            cursor: pointer;
         }
 
+        .form input[type="submit"]:hover,
+        .form input[type="button"]:hover {
+            background: var(--accent-hover);
+        }
+
+        /* Interval settings */
         .interval-settings {
-            gap: 20px;
-            border: 0;
-            padding: 0;
             margin: 0;
+            padding: 0;
+            border: 0;
         }
 
         .interval-settings legend {
@@ -127,43 +127,27 @@
         }
 
         .interval-fields-container {
-            border: 0;
-            padding: 0;
-            margin: 10px 0;
             display: flex;
-            flex-direction: row;
             gap: 20px;
+            margin-top: 10px;
         }
 
         .interval-field-group {
-            flex: 1 1 0;
-            min-width: 0;
             display: flex;
+            flex: 1;
             flex-direction: column;
+            min-width: 0;
         }
 
         .interval-field-group label {
-            display: flex;
-            align-items: center;
             gap: 5px;
-            cursor: pointer;
         }
-
-        /* Keep radio buttons at their natural size. */
-        .interval-field-group input[type="radio"] {
-            width: auto;
-            margin: 0;
-            padding: 0;
-            accent-color: #116656;
-        }
-
 
         @media (max-width: 768px) {
             .interval-fields-container {
                 flex-direction: column;
                 gap: 10px;
             }
-        }
         }
     </style>
     <script src='https://cdn.plot.ly/plotly-2.29.1.min.js'></script>
@@ -935,7 +919,7 @@ Scale factor for normalized L_int: ${scale_factor}`;
         <h2>Input</h2>
         <form id="input_form">
             <ul class="form">
-                <li style="display: flex; align-items: center; gap: 10px;"
+                <li
                     title="Specify the total length of the chromosome and the unit of measurement. This affects how results are reported.">
                     <input type="text" id="length" name="length" value="1" required style="width: 80px;">
                     <label for="length" style="font-weight: bold;">Chromosome length</label>
@@ -967,11 +951,11 @@ Scale factor for normalized L_int: ${scale_factor}`;
                     title="This option only affects the normalized interference length. For genetic data, we include a scale factor of two to compensate the loss of COs during meiosis.">
                     <label style="font-weight: bold;">Nature of the CO data:</label>
                     <div style="display: flex; gap: 15px; margin: 5px 0;">
-                        <label style="display: flex; align-items: center; gap: 3px;">
+                        <label>
                             <input type="radio" name="data_type" value="genetic_data" checked>
                             Genetic data (use scale factor of two)
                         </label>
-                        <label style="display: flex; align-items: center; gap: 3px;">
+                        <label>
                             <input type="radio" name="data_type" value="cytological_data">
                             Cytological data (use data as is)
                         </label>
@@ -981,16 +965,16 @@ Scale factor for normalized L_int: ${scale_factor}`;
                     <label style="font-weight: bold;">Implementation method for coefficient of coincidence
                         (CoC):</label>
                     <div style="display: flex; flex-direction: column; gap: 5px; margin: 5px 0;">
-                        <label style="display: flex; align-items: center; gap: 3px;">
+                        <label>
                             <input type="radio" name="analysis_type" value="mwhite" onchange="updateCoCTableHeading()">
                             1. Implementation by <a href="https://github.com/mwhite4/MADpatterns/blob/master/interval_analysis.m">M.
                                 White</a>
                         </label>
-                        <label style="display: flex; align-items: center; gap: 3px;">
+                        <label>
                             <input type="radio" name="analysis_type" value="total_average" checked onchange="updateCoCTableHeading()">
                             2. Ratio of the observed and expected number of COs with a certain interval distance.
                         </label>
-                        <label style="display: flex; align-items: center; gap: 3px;">
+                        <label>
                             <input type="radio" name="analysis_type" value="mernst" onchange="updateCoCTableHeading()">
                             3. Implementation from <a href="https://doi.org/10.1038/s41467-024-53054-2">Ernst et al.
                                 (2024)</a>.
@@ -1007,13 +991,13 @@ Scale factor for normalized L_int: ${scale_factor}`;
                                     intervals</label>
                                 <input type="number" id="number_of_intervals" value="15" step="1" min="1" max="1000">
                             </div>
-                    
+
                             <div class="interval-field-group" data-field="length">
                                 <label><input type="radio" name="interval-lock-mode" value="length"> Approximate
                                     interval
                                     length</label>
                                 <input type="number" id="interval_length" value="0.067" min="0.01" step="any">
-                                </div>
+                            </div>
                         </div>
                     </fieldset>
 
