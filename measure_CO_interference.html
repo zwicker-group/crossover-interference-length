@@ -34,7 +34,7 @@
             padding: 0;
             display: block;
             list-style: none;
-            margin: 10px 0 0 0;
+            margin: 20px 0 0 0;
         }
 
         .form label {
@@ -102,35 +102,42 @@
         /* Interval Configuration Styles */
         .interval-fields-container {
             display: flex;
+            flex-direction: row;
             gap: 20px;
-            margin-bottom: 10px;
+            border: 0;
+            padding: 0;
+            margin: 10px 0;
+        }
+
+        .interval-fields-container legend {
+            width: 100%;
+            padding: 0;
+            margin-bottom: 5px;
+            font-weight: bold;
         }
 
         .interval-field-group {
-            flex: 1;
+            flex: 1 1 0;
+            min-width: 0;
             display: flex;
             flex-direction: column;
         }
 
-        #interval-lock-select {
-            padding: 6px 10px;
-            background: #ffffff;
-            border-radius: 3px;
-            font-size: 0.9em;
-            transition: all 0.3s ease;
-            width: 160px;
-            flex-shrink: 0;
+        .interval-field-group label {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            cursor: pointer;
         }
 
-        #interval-lock-select:hover {
-            background: #f0f0f0;
+        /* Prevent the generic `.form input[type=number] { width: 100%; }`
+   rule from making radio buttons full width. */
+        .interval-field-group input[type="radio"] {
+            width: auto;
+            margin: 0;
+            padding: 0;
+            accent-color: #116656;
         }
-
-        #interval-lock-select:focus {
-            outline: none;
-            box-shadow: 0 0 0 2px rgba(17, 102, 86, 0.2);
-        }
-
 
         @media (max-width: 768px) {
             .interval-fields-container {
@@ -230,7 +237,7 @@
             for (let line of data) {
                 variance += (line.length - mean) * (line.length - mean) / count;
             }
-            return [mean, Math.sqrt(variance / (count))];
+            return [mean, Math.sqrt(variance / count)];
         }
 
 
@@ -429,53 +436,59 @@
         }
 
         function calcCoC_mwhite(positions, length, number_of_intervals) {
-            // calculate the coefficient of coincidence curve
-            // Implementation based on the approach in https://github.com/mwhite4/MADpatterns/blob/master/interval_analysis.m
+            // positions: array of arrays of ABSOLUTE crossover positions in [0, length]
+            // length: object length
+            // number_of_intervals: N
 
-            let sample_size = positions.length;
-            let pattern_per_interval = Array(sample_size).fill().map(_ => Array(number_of_intervals).fill(0.));
-            let observed_pattern_frequency_per_distance = Array(number_of_intervals).fill().map(_ => Array(number_of_intervals).fill(0));
-            let observed_pattern_frequency_per_interval = new Float32Array(number_of_intervals);
-            var sample_idx = 0;
-            for (let sample of positions) {
+            const N = number_of_intervals;
+            const sample_size = positions.length;
+            const pattern_per_interval = Array(sample_size).fill().map(() => Array(N).fill(0.0));
+            const observed_pair = Array(N).fill().map(() => Array(N).fill(0.0));
+            const freq = new Float64Array(N);
+
+            for (let s = 0; s < sample_size; s++) {
+                const sample = positions[s];
                 for (let i = 0; i < sample.length; i++) {
-                    let ni = Math.floor(sample[i] / length * number_of_intervals);
-                    pattern_per_interval[sample_idx][ni] = 1.0;
-                }
-                for (let i = 0; i < number_of_intervals; i++) {
-                    observed_pattern_frequency_per_interval[i] += pattern_per_interval[sample_idx][i] / sample_size;
-                    for (let j = i + 1; j < number_of_intervals; j++) {
-                        observed_pattern_frequency_per_distance[i][j - i] += pattern_per_interval[sample_idx][i] * pattern_per_interval[sample_idx][j] / sample_size;
+                    const x = sample[i];
+                    if (Number.isNaN(x)) continue;
+                    const normalized = x / length;
+                    if (normalized >= 0.0 && normalized < 1.0) {
+                        pattern_per_interval[s][Math.floor(normalized * N)] = 1.0;
                     }
                 }
-                sample_idx++;
+                for (let i = 0; i < N; i++) {
+                    freq[i] += pattern_per_interval[s][i] / sample_size;
+                    for (let j = i + 1; j < N; j++) {
+                        observed_pair[i][j - i] +=
+                            (pattern_per_interval[s][i] * pattern_per_interval[s][j]) / sample_size;
+                    }
+                }
             }
 
-            // average statistics for each separation distance
-            let dists = new Float32Array(number_of_intervals);
-            let coc = new Float32Array(number_of_intervals);
-            let n = new Uint32Array(number_of_intervals);
-            for (let i = 0; i < number_of_intervals; i++) {
-                dists[i] = i * length / number_of_intervals;
-                for (let j = i + 1; j < number_of_intervals; j++) {
-                    let d = Math.abs(j - i);
-                    let rAB = observed_pattern_frequency_per_distance[i][d];
-                    if (rAB > 0) {
-                        let rA = observed_pattern_frequency_per_interval[i];
-                        let rB = observed_pattern_frequency_per_interval[j];
-                        coc[d] += rAB / rA / rB;
+            const dists = new Float64Array(N);
+            const coc = new Float64Array(N);
+            const n = new Uint32Array(N);
+
+            for (let i = 0; i < N; i++) {
+                dists[i] = (i * length) / N;
+                for (let j = i + 1; j < N; j++) {
+                    const d = j - i;
+                    const rA = freq[i];
+                    const rB = freq[j];
+                    // A pair is valid (non-NaN) iff expected = rA*rB > 0.
+                    if (rA > 0 && rB > 0) {
+                        coc[d] += observed_pair[i][d] / (rA * rB);
+                        n[d]++;
                     }
-                    n[d]++;
                 }
             }
-            for (let d = 0; d < number_of_intervals; d++) {
-                if (n[d] > 0) {
-                    coc[d] /= n[d];
-                }
+
+            for (let d = 1; d < N; d++) {
+                coc[d] = n[d] > 0 ? coc[d] / n[d] : NaN;
             }
+
             return [dists.subarray(1), coc.subarray(1)];
         }
-
 
         function calcCoC_total_average(positions, length, number_of_intervals, compute_sample_sizes = false) {
             // calculate the coefficient of coincidence curve
@@ -644,7 +657,7 @@ Average CO distance (no interference): d_noInt = ${format(result["dnoInt"])} ${u
 Average number of observed CO pairs: N^pair_obs = ${format(result["numPairsObs"])}
 Average number of expected CO pairs: N^pair_noInt = ${format(result["numPairsNoInt"])}
 Ratio of observed to expected CO pairs: N^pair_obs / N^pair_noInt = ${format(result["numPairsObs"] / result["numPairsNoInt"])}
-Scale factor for sub-sampling: ${scale_factor}`;
+Scale factor for normalized L_int: ${scale_factor}`;
 
             // calculate CoC curve
             let CoC_data = [];
@@ -795,83 +808,104 @@ Scale factor for sub-sampling: ${scale_factor}`;
         // Interval Configuration
         let intervalConfigTimeout = null;
 
+                            function getIntervalLockMode() {
+                                return document.querySelector(
+                                    'input[name="interval-lock-mode"]:checked'
+                                ).value;
+                            }
+
         function initIntervalConfiguration() {
-            const numberInput = document.getElementById('number_of_intervals');
-            const lengthInput = document.getElementById('interval_length');
-            const lockSelect = document.getElementById('interval-lock-select');
-            const chromosomeLengthInput = document.getElementById('length');
+            const numberInput = document.getElementById("number_of_intervals");
+            const lengthInput = document.getElementById("interval_length");
+            const chromosomeLengthInput = document.getElementById("length");
+
+            const lockRadios = document.querySelectorAll(
+                'input[name="interval-lock-mode"]'
+            );
 
             updateFieldVisibility();
             syncIntervalValues();
 
-            lockSelect.addEventListener('change', (e) => {
-                setLockMode(e.target.value);
-            });
-
-            numberInput.addEventListener('input', () => {
-                clearTimeout(intervalConfigTimeout);
-                intervalConfigTimeout = setTimeout(() => {
+            for (const radio of lockRadios) {
+                radio.addEventListener("change", () => {
+                    updateFieldVisibility();
                     syncIntervalValues();
-                }, 100);
-            });
+                });
+            }
 
-            lengthInput.addEventListener('input', () => {
+            numberInput.addEventListener("input", () => {
                 clearTimeout(intervalConfigTimeout);
-                intervalConfigTimeout = setTimeout(() => {
-                    syncIntervalValues();
-                }, 100);
+                intervalConfigTimeout = setTimeout(syncIntervalValues, 100);
             });
 
-            chromosomeLengthInput.addEventListener('change', () => {
-                syncIntervalValues();
+            lengthInput.addEventListener("input", () => {
+                clearTimeout(intervalConfigTimeout);
+                intervalConfigTimeout = setTimeout(syncIntervalValues, 100);
             });
+
+            chromosomeLengthInput.addEventListener("change", syncIntervalValues);
         }
 
         function setLockMode(mode) {
-            document.getElementById('interval-lock-select').value = mode;
-            updateFieldVisibility();
+            const radio = document.querySelector(
+                `input[name="interval-lock-mode"][value="${mode}"]`
+            );
+
+            if (radio) {
+                radio.checked = true;
+                updateFieldVisibility();
+                syncIntervalValues();
+            }
         }
 
         function updateFieldVisibility() {
-            const numberInput = document.getElementById('number_of_intervals');
-            const lengthInput = document.getElementById('interval_length');
-            const numberGroup = document.querySelector('[data-field="number"]');
-            const lengthGroup = document.querySelector('[data-field="length"]');
-            const lockedValue = document.getElementById('interval-lock-select').value;
+            const numberInput = document.getElementById("number_of_intervals");
+            const lengthInput = document.getElementById("interval_length");
+            const lockedValue = getIntervalLockMode();
 
-            if (lockedValue === 'number') {
+            if (lockedValue === "number") {
                 numberInput.disabled = false;
                 lengthInput.disabled = true;
-            } else if (lockedValue === 'length') {
-                lengthInput.disabled = false;
+            } else if (lockedValue === "length") {
                 numberInput.disabled = true;
+                lengthInput.disabled = false;
             }
         }
 
         function syncIntervalValues() {
-            const numberInput = document.getElementById('number_of_intervals');
-            const lengthInput = document.getElementById('interval_length');
-            const lockSelect = document.getElementById('interval-lock-select');
-            const lengthStr = document.getElementById('length').value;
-            const chromosomeLength = parseFloat(lengthStr);
-            const lockedValue = lockSelect.value;
+            const numberInput = document.getElementById("number_of_intervals");
+            const lengthInput = document.getElementById("interval_length");
+            const chromosomeLength = parseFloat(
+                document.getElementById("length").value
+            );
+            const lockedValue = getIntervalLockMode();
 
             if (isNaN(chromosomeLength) || chromosomeLength <= 0) {
                 return;
             }
 
-            if (lockedValue === 'number') {
+            if (lockedValue === "number") {
                 const numIntervals = parseInt(numberInput.value);
+
                 if (isNaN(numIntervals) || numIntervals < 1) {
                     return;
                 }
-                lengthInput.value = (chromosomeLength / numIntervals).toFixed(3);
-            } else if (lockedValue === 'length') {
+
+                lengthInput.value = (
+                    chromosomeLength / numIntervals
+                ).toFixed(3);
+
+            } else if (lockedValue === "length") {
                 const intervalLength = parseFloat(lengthInput.value);
+
                 if (isNaN(intervalLength) || intervalLength <= 0) {
                     return;
                 }
-                numberInput.value = Math.round(chromosomeLength / intervalLength);
+
+                numberInput.value = Math.max(
+                    1,
+                    Math.round(chromosomeLength / intervalLength)
+                );
             }
         }
 
@@ -908,16 +942,6 @@ Scale factor for sub-sampling: ${scale_factor}`;
 
                     <textarea name="data" id="data" cols="60" rows="30"
                         title="Enter observed crossover positions from your data. Each line represents one sample, with comma-separated CO positions normalized to chromosome length."></textarea>
-                    <div style="display: flex; gap: 15px; margin: 5px 0;">
-                        <label style="display: flex; align-items: center; gap: 3px;">
-                            <input type="radio" name="data_type" value="genetic_data" checked>
-                            Genetic data
-                        </label>
-                        <label style="display: flex; align-items: center; gap: 3px;">
-                            <input type="radio" name="data_type" value="cytological_data">
-                            Cytological data
-                        </label>
-                    </div>
                     <div class="misc_link">
                         <button type="button" onclick="loadExample()"
                             style="font-size: 1em; padding: 2px 6px; margin-right: 4px;">Load example data</button>
@@ -931,45 +955,31 @@ Scale factor for sub-sampling: ${scale_factor}`;
                         <span>Randomize input data by shuffling crossover positions </span>
                     </div>
                 </li>
-                <li><label style="font-weight: bold;">Numerical parameters:</label></li>
                 <li
-                    title="Configure intervals for calculating coefficient of coincidence and histograms: set either the number of intervals or approximate interval length. These values are automatically synchronized based on chromosome length.">
-                    <div class="interval-fields-container">
-                        <div class="interval-field-group" data-field="number">
-                            <label class="interval-field-label" for="number_of_intervals">Number of intervals</label>
-                            <input type="number" id="number_of_intervals" value="15" step="1" min="1" max="1000">
-                        </div>
-
-                        <div class="interval-field-group" data-field="length">
-                            <label class="interval-field-label" for="interval_length">Approximate interval
-                                length</label>
-                            <input type="number" id="interval_length" value="2.03" step="0.01" min="0.01">
-                        </div>
+                    title="This option only affects the normalized interference length. For genetic data, we include a scale factor of two to compensate the loss of COs during meiosis.">
+                    <label style="font-weight: bold;">Nature of the CO data:</label>
+                    <div style="display: flex; gap: 15px; margin: 5px 0;">
+                        <label style="display: flex; align-items: center; gap: 3px;">
+                            <input type="radio" name="data_type" value="genetic_data" checked>
+                            Genetic data (use scale factor of two)
+                        </label>
+                        <label style="display: flex; align-items: center; gap: 3px;">
+                            <input type="radio" name="data_type" value="cytological_data">
+                            Cytological data (use data as is)
+                        </label>
                     </div>
-
-                    <label class="interval-lock-label">Keep constant when chromosome length changes:</label>
-                    <select id="interval-lock-select">
-                        <option value="number">Number of intervals</option>
-                        <option value="length">Interval length</option>
-                    </select>
                 </li>
-                <li
-                    title="Number of bootstrap repetitions for error estimation. More repetitions increase accuracy but take longer to compute.">
-                    <input type="number" id="bootstrap_repetitions" value="200" step="1" min="1"
-                        style="width: 60px;"><label for="bootstrap_repetitions"> <span>Bootstrapping repetitions (for
-                            calculation of errors)</span></label> </li>
                 <li title="Choose the method for calculating the Coefficient of Coincidence (CoC).">
-                    <label style="font-weight: bold;">Implementation method of Coefficient of coincidence:</label>
+                    <label style="font-weight: bold;">Implementation method for coefficient of coincidence
+                        (CoC):</label>
                     <div style="display: flex; flex-direction: column; gap: 5px; margin: 5px 0;">
                         <label style="display: flex; align-items: center; gap: 3px;">
                             <input type="radio" name="analysis_type" value="mwhite" onchange="updateCoCTableHeading()">
-                            1. Implementation by <a
-                                href="https://github.com/mwhite4/MADpatterns/blob/master/interval_analysis.m">M.
+                            1. Implementation by <a href="https://github.com/mwhite4/MADpatterns/blob/master/interval_analysis.m">M.
                                 White</a>
                         </label>
                         <label style="display: flex; align-items: center; gap: 3px;">
-                            <input type="radio" name="analysis_type" value="total_average" checked
-                                onchange="updateCoCTableHeading()">
+                            <input type="radio" name="analysis_type" value="total_average" checked onchange="updateCoCTableHeading()">
                             2. Ratio of the observed and expected number of COs with a certain interval distance.
                         </label>
                         <label style="display: flex; align-items: center; gap: 3px;">
@@ -978,6 +988,30 @@ Scale factor for sub-sampling: ${scale_factor}`;
                                 (2024)</a>.
                         </label>
                     </div>
+                </li>
+                <li
+                    title="Configure intervals for calculating coefficient of coincidence and histograms: set either the number of intervals or approximate interval length. These values are automatically synchronized based on chromosome length.">
+                    <fieldset class="interval-fields-container">
+                        <legend style="font-weight: bold;">Interval settings for CoC curves and histograms:</legend>
+                        <div class="interval-field-group" data-field="number">
+                            <label><input type="radio" name="interval-lock-mode" value="number" checked>Number of
+                                intervals</label>
+                            <input type="number" id="number_of_intervals" value="15" step="1" min="1" max="1000">
+                        </div>
+                
+                        <div class="interval-field-group" data-field="length">
+                            <label><input type="radio" name="interval-lock-mode" value="length"> Approximate interval
+                                length</label>
+                            <input type="number" id="interval_length" value="0.067" min="0.01">
+                        </div>
+                    </fieldset>
+                
+                </li>
+                <li
+                    title="Number of bootstrap repetitions for error estimation. More repetitions increase accuracy but take longer to compute.">
+                    <label for="bootstrap_repetitions" style="font-weight: bold;">Bootstrapping repetitions (for
+                        calculation of errors):</label>
+                    <input type="number" id="bootstrap_repetitions" value="200" step="1" min="1" style="width: 60px;">
                 </li>
                 <li><input type="submit" value="Calculate quantities"></li>
             </ul>
@@ -994,11 +1028,13 @@ Scale factor for sub-sampling: ${scale_factor}`;
                 <li
                     title="The length over which interference is effective. This represents the region around a crossover where the probability of additional crossovers is reduced.">
                     <label for="output_Lint" style="font-weight: bold;">Interference length:</label><input type="text"
-                        id="output_Lint" name="output_Lint" disabled></li>
+                        id="output_Lint" name="output_Lint" disabled>
+                </li>
                 <li
                     title="Summary of additional analysis results, including statistical measures and interpretation of the crossover interference patterns.">
                     <label for="output_data" style="font-weight: bold;">Additional analysis:</label><textarea
-                        name="output_data" id="output_data" cols="60" rows="15" disabled></textarea></li>
+                        name="output_data" id="output_data" cols="60" rows="15" disabled></textarea>
+                </li>
                 <div id='CoC_plot'></div>
                 <div id='histogram'></div>
                 <div id='histogram_positions'></div>
@@ -1008,20 +1044,23 @@ Scale factor for sub-sampling: ${scale_factor}`;
                             id="CoC_label_text" style="font-weight: normal;">Distance &emsp; &emsp; &emsp; &emsp; CoC
                             values &emsp; &emsp; &emsp; CoC error
                             &emsp; &emsp; &emsp; &emsp; N_obs &emsp; N_exp </span></label><textarea name="CoC_data"
-                        id="CoC_data" cols="60" rows="15" disabled></textarea></li>
+                        id="CoC_data" cols="60" rows="15" disabled></textarea>
+                </li>
                 <li
                     title="Distribution of distances between consecutive crossovers. Shows how the probability of observing crossovers varies with distance.">
                     <label for="hist_data" style="font-weight: bold;">Distribution of inter-CO Distances:<br /><span
                             id="hist_label_text" style="font-weight: normal;">Distance &emsp; &emsp; &emsp; &emsp;
                             Expected Density
                             &emsp; Observed Density</span></label><textarea name="hist_data" id="hist_data" cols="60"
-                        rows="15" disabled></textarea></li>
+                        rows="15" disabled></textarea>
+                </li>
                 <li
                     title="Distribution of crossover positions along the chromosome. Shows how crossovers are distributed across the chromosome length.">
                     <label for="hist_pos_data" style="font-weight: bold;">Distribution of CO positions:<br /><span
                             id="hist_pos_label_text" style="font-weight: normal;">Position &emsp; &emsp; &emsp; &emsp;
                             Frequency</span></label><textarea name="hist_pos_data" id="hist_pos_data" cols="60"
-                        rows="15" disabled></textarea></li>
+                        rows="15" disabled></textarea>
+                </li>
             </ul>
         </form>
     </div>
