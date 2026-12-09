@@ -53,7 +53,7 @@ def get_js_code():
             lines.extend(code.strip().split("\n"))
 
     # remove plotly loading from the first lines and the document setup in the last lines
-    lines = lines[5:-2]
+    lines = lines[5:-10]
 
     if not lines:
         msg = f"Could not read script file content `{soup}`"
