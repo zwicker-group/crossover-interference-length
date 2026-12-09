@@ -82,6 +82,11 @@
             border: 1px solid #116656;
         }
 
+        input[type="radio"]:focus-visible {
+            outline: 2px solid #116656;
+            outline-offset: 2px;
+        }
+
         .form input[type=submit],
         .form input[type=button] {
             width: 100%;
@@ -109,11 +114,25 @@
             margin: 10px 0;
         }
 
-        .interval-fields-container legend {
-            width: 100%;
+        .interval-settings {
+            gap: 20px;
+            border: 0;
             padding: 0;
-            margin-bottom: 5px;
+            margin: 0;
+        }
+
+        .interval-settings legend {
+            padding: 0;
             font-weight: bold;
+        }
+
+        .interval-fields-container {
+            border: 0;
+            padding: 0;
+            margin: 10px 0;
+            display: flex;
+            flex-direction: row;
+            gap: 20px;
         }
 
         .interval-field-group {
@@ -130,8 +149,7 @@
             cursor: pointer;
         }
 
-        /* Prevent the generic `.form input[type=number] { width: 100%; }`
-   rule from making radio buttons full width. */
+        /* Keep radio buttons at their natural size. */
         .interval-field-group input[type="radio"] {
             width: auto;
             margin: 0;
@@ -139,20 +157,16 @@
             accent-color: #116656;
         }
 
+
         @media (max-width: 768px) {
             .interval-fields-container {
                 flex-direction: column;
                 gap: 10px;
             }
-
-            .interval-lock-container {
-                flex-direction: column;
-                gap: 10px;
-            }
+        }
         }
     </style>
     <script src='https://cdn.plot.ly/plotly-2.29.1.min.js'></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script>
         // load local plotly.js if CDN was not available
         if (typeof Plotly === 'undefined') {
@@ -545,8 +559,6 @@
             // calculate the coefficient of coincidence curve
             // Implementation based on the approach by Marcel Ernst in https://www.nature.com/articles/s41467-024-53054-2
 
-            let sample_size = positions.length;
-            const posFlat = new Float32Array(positions.flat());
             const observed_distances = getDistances(positions);
             const expected_distances = getExpectedDistances(positions);
             const observed_event_frequency = getHistogram(observed_distances.flat(), length, number_of_intervals);
@@ -674,7 +686,7 @@ Scale factor for normalized L_int: ${scale_factor}`;
                     CoC_data.push(`${CoC_x[i].toFixed(6)}\t${CoC_y[i].toFixed(6)}\t${CoC_y_error[i].toFixed(6)}`);
                 }
             }
-            document.getElementById("CoC_data").value = CoC_data.join("\n").replace(/\n$/, "");;
+            document.getElementById("CoC_data").value = CoC_data.join("\n").replace(/\n$/, "");
 
             // plot CoC curve
             let CoC_curve = {
@@ -808,11 +820,11 @@ Scale factor for normalized L_int: ${scale_factor}`;
         // Interval Configuration
         let intervalConfigTimeout = null;
 
-                            function getIntervalLockMode() {
-                                return document.querySelector(
-                                    'input[name="interval-lock-mode"]:checked'
-                                ).value;
-                            }
+                function getIntervalLockMode() {
+                    return document.querySelector(
+                        'input[name="interval-lock-mode"]:checked'
+                    ).value;
+                }
 
         function initIntervalConfiguration() {
             const numberInput = document.getElementById("number_of_intervals");
@@ -844,18 +856,6 @@ Scale factor for normalized L_int: ${scale_factor}`;
             });
 
             chromosomeLengthInput.addEventListener("change", syncIntervalValues);
-        }
-
-        function setLockMode(mode) {
-            const radio = document.querySelector(
-                `input[name="interval-lock-mode"][value="${mode}"]`
-            );
-
-            if (radio) {
-                radio.checked = true;
-                updateFieldVisibility();
-                syncIntervalValues();
-            }
         }
 
         function updateFieldVisibility() {
@@ -909,8 +909,16 @@ Scale factor for normalized L_int: ${scale_factor}`;
             }
         }
 
-        document.addEventListener('DOMContentLoaded', updateCoCTableHeading);
-        document.addEventListener('DOMContentLoaded', initIntervalConfiguration);
+                document.addEventListener("DOMContentLoaded", () => {
+                    document.getElementById("input_form").addEventListener("submit", (event) => {
+                        event.preventDefault();
+                        calcQuantities();
+                    });
+
+                    updateCoCTableHeading();
+                    initIntervalConfiguration();
+                });
+
     </script>
 
 </head>
@@ -925,7 +933,7 @@ Scale factor for normalized L_int: ${scale_factor}`;
         The chromosome length can be specified in units of micrometer (µm) for cytological data, units of megabases (Mb)
         for genetic data, or left set to 1 to obtain results normalized to the chromosome length.
         <h2>Input</h2>
-        <form id="input_form" action="javascript:calcQuantities()">
+        <form id="input_form">
             <ul class="form">
                 <li style="display: flex; align-items: center; gap: 10px;"
                     title="Specify the total length of the chromosome and the unit of measurement. This affects how results are reported.">
@@ -991,21 +999,24 @@ Scale factor for normalized L_int: ${scale_factor}`;
                 </li>
                 <li
                     title="Configure intervals for calculating coefficient of coincidence and histograms: set either the number of intervals or approximate interval length. These values are automatically synchronized based on chromosome length.">
-                    <fieldset class="interval-fields-container">
-                        <legend style="font-weight: bold;">Interval settings for CoC curves and histograms:</legend>
-                        <div class="interval-field-group" data-field="number">
-                            <label><input type="radio" name="interval-lock-mode" value="number" checked>Number of
-                                intervals</label>
-                            <input type="number" id="number_of_intervals" value="15" step="1" min="1" max="1000">
-                        </div>
-                
-                        <div class="interval-field-group" data-field="length">
-                            <label><input type="radio" name="interval-lock-mode" value="length"> Approximate interval
-                                length</label>
-                            <input type="number" id="interval_length" value="0.067" min="0.01">
+                    <fieldset class="interval-settings">
+                        <legend>Interval settings for CoC curves and histograms:</legend>
+                        <div class="interval-fields-container">
+                            <div class="interval-field-group" data-field="number">
+                                <label><input type="radio" name="interval-lock-mode" value="number" checked>Number of
+                                    intervals</label>
+                                <input type="number" id="number_of_intervals" value="15" step="1" min="1" max="1000">
+                            </div>
+                    
+                            <div class="interval-field-group" data-field="length">
+                                <label><input type="radio" name="interval-lock-mode" value="length"> Approximate
+                                    interval
+                                    length</label>
+                                <input type="number" id="interval_length" value="0.067" min="0.01" step="any">
+                                </div>
                         </div>
                     </fieldset>
-                
+
                 </li>
                 <li
                     title="Number of bootstrap repetitions for error estimation. More repetitions increase accuracy but take longer to compute.">
@@ -1035,9 +1046,15 @@ Scale factor for normalized L_int: ${scale_factor}`;
                     <label for="output_data" style="font-weight: bold;">Additional analysis:</label><textarea
                         name="output_data" id="output_data" cols="60" rows="15" disabled></textarea>
                 </li>
-                <div id='CoC_plot'></div>
-                <div id='histogram'></div>
-                <div id='histogram_positions'></div>
+                <li>
+                    <div id='CoC_plot'></div>
+                </li>
+                <li>
+                    <div id='histogram'></div>
+                </li>
+                <li>
+                    <div id='histogram_positions'></div>
+                </li>
                 <li
                     title="Coefficient of Coincidence (CoC) values as a function of map distance. CoC measures the degree of interference, where values less than 1 indicate positive interference.">
                     <label for="CoC_data" style="font-weight: bold;">Coefficient of Coincidence (CoC):<br /><span
