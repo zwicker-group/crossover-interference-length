@@ -1,7 +1,7 @@
-from itertools import product
 from random import sample
-from scipy.stats import gamma
+
 import numpy as np
+from scipy.stats import gamma
 
 default_parameters = {'length': 1, 'NUM_BOOTSTRAP_SAMPLES': 100, 'MAX_SIZE': 1e7, 'NUM_INTERVALS': 15,
                       'COC_IMPLEMENTATION': 'mernst', 'GENETIC_DATA': False}
@@ -126,7 +126,7 @@ def get_expected_distances(data_positions: np.array, parameters: dict, only_adja
     return np.sort(distances_expected)
 
 
-def get_data_sample(data_positions: np.array, sample_size: int = None):
+def get_data_sample(data_positions: np.array, sample_size: int | None = None):
     """
     Generate a random sub-set of samples with a certain sample size.
     :param data_positions: 2D array of crossover positions.
@@ -201,7 +201,7 @@ def gamma_shape_parameter(data_positions: np.array, parameters: dict):
     return shape_parameter
 
 
-def coefficient_of_coincidence_mwhite(data_positions: np.array, parameters: dict):
+def coefficient_of_coincidence_mwhite(data_positions: np.ndarray, parameters: dict):
     """
     Compute the coefficient of coincidence curve.
     Implementation based on https://github.com/mwhite4/MADpatterns/blob/master/interval_analysis.m
@@ -211,31 +211,38 @@ def coefficient_of_coincidence_mwhite(data_positions: np.array, parameters: dict
     """
     number_of_samples = np.shape(data_positions)[0]
     num_of_intervals = parameters['NUM_INTERVALS']
-    pattern_per_interval = np.zeros((number_of_samples, num_of_intervals))
-    observed_pattern_frequency_per_interval_pair = np.zeros((num_of_intervals - 1, num_of_intervals - 1))
-    expected_pattern_frequency_per_interval_pair = np.zeros((num_of_intervals - 1, num_of_intervals - 1))
-    coc_x = parameters['length'] * np.linspace(0, 1 - 1 / num_of_intervals, num_of_intervals)[1:]
-    for i in np.arange(number_of_samples):
-        index_of_crossover = np.where(~np.isnan(data_positions[i, :]))[0]
-        for x_pos in data_positions[i, index_of_crossover]:
-            if x_pos * num_of_intervals < num_of_intervals:
-                pattern_per_interval[
-                    i, int(x_pos * num_of_intervals)] = 1.
+    length = parameters["length"]
 
-    observed_pattern_frequency_per_interval = np.mean(pattern_per_interval, axis=0)
+    pattern_per_interval = np.zeros((number_of_samples, num_of_intervals))
+    observed_pair = np.zeros((num_of_intervals - 1, num_of_intervals - 1))
+    expected_pair = np.zeros((num_of_intervals - 1, num_of_intervals - 1))
+
+    coc_x = length * np.linspace(0, 1 - 1 / num_of_intervals, num_of_intervals)[1:]
+
+    for i in range(number_of_samples):
+        idx = np.where(~np.isnan(data_positions[i, :]))[0]
+        for x_pos in data_positions[i, idx]:
+            if 0.0 <= x_pos < 1.0:
+                pattern_per_interval[i, int(x_pos * num_of_intervals)] = 1.0
+
+    freq = np.mean(pattern_per_interval, axis=0)
     for i in range(num_of_intervals - 1):
         for j in range(i + 1, num_of_intervals):
-            observed_pattern_frequency_per_interval_pair[i, j - i - 1] = np.sum(
-                pattern_per_interval[:, i] * pattern_per_interval[:, j]) / number_of_samples
-            expected_pattern_frequency_per_interval_pair[i, j - i - 1] = \
-                observed_pattern_frequency_per_interval[i] * observed_pattern_frequency_per_interval[j]
-    np.seterr(invalid='ignore')
-    coc_per_distance = np.divide(observed_pattern_frequency_per_interval_pair, expected_pattern_frequency_per_interval_pair)
-    total_coc_per_distance = np.nansum(coc_per_distance, axis=0)
-    total_pairs_per_distance = np.copy(coc_per_distance)
-    total_pairs_per_distance[~np.isnan(total_pairs_per_distance)] = 1.
-    total_pairs_per_distance = np.nansum(total_pairs_per_distance, axis=0)
-    coc_y = total_coc_per_distance / total_pairs_per_distance
+            d = j - i - 1
+            observed_pair[i, d] = (
+                np.sum(pattern_per_interval[:, i] * pattern_per_interval[:, j])
+                / number_of_samples
+            )
+            expected_pair[i, d] = freq[i] * freq[j]
+
+    with np.errstate(invalid="ignore", divide="ignore"):
+        coc = np.divide(observed_pair, expected_pair)
+
+    total_coc = np.nansum(coc, axis=0)
+    total_pairs = np.copy(coc)
+    total_pairs[~np.isnan(total_pairs)] = 1.0
+    total_pairs = np.nansum(total_pairs, axis=0)
+    coc_y = total_coc / total_pairs
     return coc_x, coc_y
 
 
@@ -250,7 +257,7 @@ def coefficient_of_coincidence_total_average(data_positions: np.array, parameter
     number_of_samples = np.shape(data_positions)[0]
     num_of_intervals = parameters['NUM_INTERVALS']
     event_per_interval = np.zeros((number_of_samples, num_of_intervals))
-    pattern_per_interval = np.zeros((number_of_samples, num_of_intervals))
+    np.zeros((number_of_samples, num_of_intervals))
     observed_double_event_frequency_per_interval = np.zeros((num_of_intervals, num_of_intervals))
     expected_double_event_frequency_per_interval = np.zeros((num_of_intervals, num_of_intervals))
     coc_x = parameters['length'] * np.linspace(0, 1 - 1 / num_of_intervals, num_of_intervals)
@@ -270,12 +277,14 @@ def coefficient_of_coincidence_total_average(data_positions: np.array, parameter
             else:
                 observed_double_event_frequency_per_interval[i, j - i] = np.sum(
                     event_per_interval[:, i] * event_per_interval[:, j]) / number_of_samples
-            expected_double_event_frequency_per_interval[i, j - i] = \
-                observed_event_frequency_per_interval[i] * observed_event_frequency_per_interval[j]
-    np.seterr(invalid='ignore')
+            expected_double_event_frequency_per_interval[i, j - i] = (
+                observed_event_frequency_per_interval[i]
+                * observed_event_frequency_per_interval[j]
+            )
     observed_event_frequency = np.sum(observed_double_event_frequency_per_interval, axis=0)
     expected_event_frequency = np.sum(expected_double_event_frequency_per_interval, axis=0)
-    coc_y = np.divide(observed_event_frequency, expected_event_frequency)
+    with np.errstate(invalid="ignore"):
+        coc_y = np.divide(observed_event_frequency, expected_event_frequency)
     return coc_x, coc_y
 
 
@@ -307,10 +316,14 @@ def coefficient_of_coincidence_mernst(data_positions: np.array, parameters: dict
     else:
         fraction_observed_pairs = pairs_per_chromosome_observed / pairs_per_chromosome_expected
     histogram_expected = histogram_expected[0] / np.nansum(histogram_expected[0])
-    histogram_observed = fraction_observed_pairs * histogram_observed[0] / np.nansum(histogram_observed[0])
-    np.seterr(divide='ignore', invalid='ignore')
+    histogram_observed = (
+        fraction_observed_pairs
+        * histogram_observed[0]
+        / np.nansum(histogram_observed[0])
+    )
     # if histogram_expected has entries with 0 np.NaN is the expected output
-    coc_y = histogram_observed / histogram_expected
+    with np.errstate(divide="ignore", invalid="ignore"):
+        coc_y = histogram_observed / histogram_expected
     return coc_x, coc_y
 
 
