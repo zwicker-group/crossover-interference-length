@@ -6,14 +6,24 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Measure Crossover Interference</title>
     <style>
+        :root {
+            --accent: #116656;
+            --accent-hover: #199981;
+            --background: #DDDED6;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
         body {
             font: 13px "Lucida Sans Unicode", "Lucida Grande", sans-serif;
-            background: #DDDED6;
+            background: var(--background);
         }
 
         .body {
-            margin: 10px;
             max-width: 800px;
+            margin: 10px;
         }
 
         h2 {
@@ -21,7 +31,7 @@
         }
 
         a {
-            color: #116656;
+            color: var(--accent);
         }
 
         .misc_link {
@@ -30,113 +40,108 @@
             text-indent: -2em;
         }
 
-        .form li {
-            padding: 0;
-            display: block;
+        .form {
+            padding-left: 2em;
             list-style: none;
-            margin: 20px 0 0 0;
+        }
+
+        .form li {
+            margin-top: 20px;
         }
 
         .form label {
             margin: 0 10px 3px 0;
-            padding: 0;
         }
 
-        textarea {
-            white-space: pre;
-            overflow: auto;
-        }
-
-        .form input[type=text],
-        .form input[type=number],
-        textarea,
-        select {
+        /* Text, numeric, and multi-line input fields */
+        .form input[type="text"],
+        .form input[type="number"],
+        .form textarea {
             width: 100%;
-            box-sizing: border-box;
-            -webkit-box-sizing: border-box;
-            -moz-box-sizing: border-box;
-            border: 1px solid #116656;
-            padding: 7px;
             margin: 3px 0;
-            transition: all 0.30s ease-in-out;
-            -webkit-transition: all 0.30s ease-in-out;
-            -moz-transition: all 0.30s ease-in-out;
-            -ms-transition: all 0.30s ease-in-out;
-            -o-transition: all 0.30s ease-in-out;
+            padding: 7px;
+            border: 1px solid var(--accent);
             outline: none;
+            transition: box-shadow 0.2s ease;
+        }
+
+        .form input[type="text"]:focus,
+        .form input[type="number"]:focus,
+        .form textarea:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 8px var(--accent);
         }
 
         .form input:disabled,
         .form textarea:disabled {
-            background: #DDDED6;
             color: black;
+            background: var(--background);
         }
 
-        .form input[type=text]:focus,
-        .form input[type=number]:focus,
-        .form textarea:focus,
-        .form select:focus {
-            -moz-box-shadow: 0 0 8px #116656;
-            -webkit-box-shadow: 0 0 8px #116656;
-            box-shadow: 0 0 8px #116656;
-            border: 1px solid #116656;
+        /* Radio buttons and their labels */
+        .form label:has(input[type="radio"]) {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            cursor: pointer;
         }
 
-        .form input[type=submit],
-        .form input[type=button] {
+        .form input[type="radio"] {
+            width: auto;
+            margin: 0;
+            padding: 0;
+            accent-color: var(--accent);
+        }
+
+        .form input[type="radio"]:focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+        }
+
+        /* Submit and ordinary button inputs */
+        .form input[type="submit"],
+        .form input[type="button"] {
             width: 100%;
-            background: #116656;
-            padding: 8px 15px 8px 15px;
-            border: none;
-            color: #fff;
+            padding: 8px 15px;
+            color: white;
+            background: var(--accent);
+            border: 0;
+            cursor: pointer;
         }
 
-        .form input[type=submit]:hover,
-        .form input[type=button]:hover {
-            background: #199981;
-            box-shadow: none;
-            -moz-box-shadow: none;
-            -webkit-box-shadow: none;
+        .form input[type="submit"]:hover,
+        .form input[type="button"]:hover {
+            background: var(--accent-hover);
         }
 
-        /* Interval Configuration Styles */
+        /* Interval settings */
+        .interval-settings {
+            margin: 0;
+            padding: 0;
+            border: 0;
+        }
+
+        .interval-settings legend {
+            padding: 0;
+            font-weight: bold;
+        }
+
         .interval-fields-container {
             display: flex;
             flex-direction: row;
             gap: 20px;
-            border: 0;
-            padding: 0;
-            margin: 10px 0;
-        }
-
-        .interval-fields-container legend {
-            width: 100%;
-            padding: 0;
-            margin-bottom: 5px;
-            font-weight: bold;
+            margin-top: 10px;
         }
 
         .interval-field-group {
-            flex: 1 1 0;
-            min-width: 0;
             display: flex;
+            flex: 1;
             flex-direction: column;
+            min-width: 0;
         }
 
         .interval-field-group label {
-            display: flex;
-            align-items: center;
             gap: 5px;
-            cursor: pointer;
-        }
-
-        /* Prevent the generic `.form input[type=number] { width: 100%; }`
-   rule from making radio buttons full width. */
-        .interval-field-group input[type="radio"] {
-            width: auto;
-            margin: 0;
-            padding: 0;
-            accent-color: #116656;
         }
 
         @media (max-width: 768px) {
@@ -144,15 +149,9 @@
                 flex-direction: column;
                 gap: 10px;
             }
-
-            .interval-lock-container {
-                flex-direction: column;
-                gap: 10px;
-            }
         }
     </style>
     <script src='https://cdn.plot.ly/plotly-2.29.1.min.js'></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script>
         // load local plotly.js if CDN was not available
         if (typeof Plotly === 'undefined') {
@@ -545,8 +544,6 @@
             // calculate the coefficient of coincidence curve
             // Implementation based on the approach by Marcel Ernst in https://www.nature.com/articles/s41467-024-53054-2
 
-            let sample_size = positions.length;
-            const posFlat = new Float32Array(positions.flat());
             const observed_distances = getDistances(positions);
             const expected_distances = getExpectedDistances(positions);
             const observed_event_frequency = getHistogram(observed_distances.flat(), length, number_of_intervals);
@@ -674,7 +671,7 @@ Scale factor for normalized L_int: ${scale_factor}`;
                     CoC_data.push(`${CoC_x[i].toFixed(6)}\t${CoC_y[i].toFixed(6)}\t${CoC_y_error[i].toFixed(6)}`);
                 }
             }
-            document.getElementById("CoC_data").value = CoC_data.join("\n").replace(/\n$/, "");;
+            document.getElementById("CoC_data").value = CoC_data.join("\n").replace(/\n$/, "");
 
             // plot CoC curve
             let CoC_curve = {
@@ -808,11 +805,11 @@ Scale factor for normalized L_int: ${scale_factor}`;
         // Interval Configuration
         let intervalConfigTimeout = null;
 
-                    function getIntervalLockMode() {
-                        return document.querySelector(
-                            'input[name="interval-lock-mode"]:checked'
-                        ).value;
-                    }
+        function getIntervalLockMode() {
+            return document.querySelector(
+                'input[name="interval-lock-mode"]:checked'
+            ).value;
+        }
 
         function initIntervalConfiguration() {
             const numberInput = document.getElementById("number_of_intervals");
@@ -844,18 +841,6 @@ Scale factor for normalized L_int: ${scale_factor}`;
             });
 
             chromosomeLengthInput.addEventListener("change", syncIntervalValues);
-        }
-
-        function setLockMode(mode) {
-            const radio = document.querySelector(
-                `input[name="interval-lock-mode"][value="${mode}"]`
-            );
-
-            if (radio) {
-                radio.checked = true;
-                updateFieldVisibility();
-                syncIntervalValues();
-            }
         }
 
         function updateFieldVisibility() {
@@ -909,8 +894,16 @@ Scale factor for normalized L_int: ${scale_factor}`;
             }
         }
 
-        document.addEventListener('DOMContentLoaded', updateCoCTableHeading);
-        document.addEventListener('DOMContentLoaded', initIntervalConfiguration);
+        document.addEventListener("DOMContentLoaded", () => {
+            document.getElementById("input_form").addEventListener("submit", (event) => {
+                event.preventDefault();
+                calcQuantities();
+            });
+
+            updateCoCTableHeading();
+            initIntervalConfiguration();
+        });
+
     </script>
 
 </head>
@@ -925,9 +918,9 @@ Scale factor for normalized L_int: ${scale_factor}`;
         The chromosome length can be specified in units of micrometer (µm) for cytological data, units of megabases (Mb)
         for genetic data, or left set to 1 to obtain results normalized to the chromosome length.
         <h2>Input</h2>
-        <form id="input_form" action="javascript:calcQuantities()">
+        <form id="input_form">
             <ul class="form">
-                <li style="display: flex; align-items: center; gap: 10px;"
+                <li
                     title="Specify the total length of the chromosome and the unit of measurement. This affects how results are reported.">
                     <input type="text" id="length" name="length" value="1" required style="width: 80px;">
                     <label for="length" style="font-weight: bold;">Chromosome length</label>
@@ -959,11 +952,11 @@ Scale factor for normalized L_int: ${scale_factor}`;
                     title="This option only affects the normalized interference length. For genetic data, we include a scale factor of two to compensate the loss of COs during meiosis.">
                     <label style="font-weight: bold;">Nature of the CO data:</label>
                     <div style="display: flex; gap: 15px; margin: 5px 0;">
-                        <label style="display: flex; align-items: center; gap: 3px;">
+                        <label>
                             <input type="radio" name="data_type" value="genetic_data" checked>
                             Genetic data (use scale factor of two)
                         </label>
-                        <label style="display: flex; align-items: center; gap: 3px;">
+                        <label>
                             <input type="radio" name="data_type" value="cytological_data">
                             Cytological data (use data as is)
                         </label>
@@ -973,16 +966,18 @@ Scale factor for normalized L_int: ${scale_factor}`;
                     <label style="font-weight: bold;">Implementation method for coefficient of coincidence
                         (CoC):</label>
                     <div style="display: flex; flex-direction: column; gap: 5px; margin: 5px 0;">
-                        <label style="display: flex; align-items: center; gap: 3px;">
+                        <label>
                             <input type="radio" name="analysis_type" value="mwhite" onchange="updateCoCTableHeading()">
-                            1. Implementation by <a href="https://github.com/mwhite4/MADpatterns/blob/master/interval_analysis.m">M.
+                            1. Implementation by <a
+                                href="https://github.com/mwhite4/MADpatterns/blob/master/interval_analysis.m">M.
                                 White</a>
                         </label>
-                        <label style="display: flex; align-items: center; gap: 3px;">
-                            <input type="radio" name="analysis_type" value="total_average" checked onchange="updateCoCTableHeading()">
+                        <label>
+                            <input type="radio" name="analysis_type" value="total_average" checked
+                                onchange="updateCoCTableHeading()">
                             2. Ratio of the observed and expected number of COs with a certain interval distance.
                         </label>
-                        <label style="display: flex; align-items: center; gap: 3px;">
+                        <label>
                             <input type="radio" name="analysis_type" value="mernst" onchange="updateCoCTableHeading()">
                             3. Implementation from <a href="https://doi.org/10.1038/s41467-024-53054-2">Ernst et al.
                                 (2024)</a>.
@@ -991,18 +986,21 @@ Scale factor for normalized L_int: ${scale_factor}`;
                 </li>
                 <li
                     title="Configure intervals for calculating coefficient of coincidence and histograms: set either the number of intervals or approximate interval length. These values are automatically synchronized based on chromosome length.">
-                    <fieldset class="interval-fields-container">
-                        <legend style="font-weight: bold;">Interval settings for CoC curves and histograms:</legend>
-                        <div class="interval-field-group" data-field="number">
-                            <label><input type="radio" name="interval-lock-mode" value="number" checked>Number of
-                                intervals</label>
-                            <input type="number" id="number_of_intervals" value="15" step="1" min="1" max="1000">
-                        </div>
+                    <fieldset class="interval-settings">
+                        <legend>Interval settings for CoC curves and histograms:</legend>
+                        <div class="interval-fields-container">
+                            <div class="interval-field-group" data-field="number">
+                                <label><input type="radio" name="interval-lock-mode" value="number" checked>Number of
+                                    intervals</label>
+                                <input type="number" id="number_of_intervals" value="15" step="1" min="1" max="1000">
+                            </div>
 
-                        <div class="interval-field-group" data-field="length">
-                            <label><input type="radio" name="interval-lock-mode" value="length"> Approximate interval
-                                length</label>
-                            <input type="number" id="interval_length" value="2.03" step="0.01" min="0.01">
+                            <div class="interval-field-group" data-field="length">
+                                <label><input type="radio" name="interval-lock-mode" value="length"> Approximate
+                                    interval
+                                    length</label>
+                                <input type="number" id="interval_length" value="0.067" min="0.01" step="any">
+                            </div>
                         </div>
                     </fieldset>
 
@@ -1035,9 +1033,15 @@ Scale factor for normalized L_int: ${scale_factor}`;
                     <label for="output_data" style="font-weight: bold;">Additional analysis:</label><textarea
                         name="output_data" id="output_data" cols="60" rows="15" disabled></textarea>
                 </li>
-                <div id='CoC_plot'></div>
-                <div id='histogram'></div>
-                <div id='histogram_positions'></div>
+                <li>
+                    <div id='CoC_plot'></div>
+                </li>
+                <li>
+                    <div id='histogram'></div>
+                </li>
+                <li>
+                    <div id='histogram_positions'></div>
+                </li>
                 <li
                     title="Coefficient of Coincidence (CoC) values as a function of map distance. CoC measures the degree of interference, where values less than 1 indicate positive interference.">
                     <label for="CoC_data" style="font-weight: bold;">Coefficient of Coincidence (CoC):<br /><span
