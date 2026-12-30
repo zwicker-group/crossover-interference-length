@@ -174,10 +174,15 @@ def test_coc_random(method, shape):
 
 
 # Tests for mernst implementation
-# @pytest.mark.skip(reason="mernst implementations use different algorithms")
+# Hand-picked cases avoid nonzero pair distances on bin boundaries.
 def test_coc_mernst_simple_two_crossovers():
     """Test mernst CoC with simple data: 4 samples with 2 crossovers each."""
-    positions_normalized = [[0.1, 0.9], [0.2, 0.8], [0.3, 0.7], [0.4, 0.6]]
+    positions_normalized = [
+        [0.103, 0.914],
+        [0.217, 0.832],
+        [0.329, 0.712],
+        [0.423, 0.637],
+    ]
     length = 15.0
     compare_coc_implementations(positions_normalized, length, "mernst")
 
@@ -190,14 +195,13 @@ def test_coc_mernst_many_samples():
     compare_coc_implementations(positions_normalized, length, "mernst")
 
 
-# @pytest.mark.skip(reason="mernst implementations use different algorithms")
 def test_coc_mernst_varying_crossovers():
     """Test mernst CoC with varying number of crossovers per sample."""
     positions_normalized = [
-        [0.1, 0.9],
-        [0.2, 0.5, 0.8],
-        [0.3, 0.6],
-        [0.1, 0.4, 0.7, 0.9],
+        [0.103, 0.914],
+        [0.217, 0.507, 0.832],
+        [0.329, 0.637],
+        [0.103, 0.423, 0.712, 0.914],
     ]
     length = 10.0
     compare_coc_implementations(
@@ -209,26 +213,29 @@ def test_coc_mernst_varying_crossovers():
     )
 
 
-# @pytest.mark.skip(reason="mernst implementations use different algorithms")
 def test_coc_mernst_duplicate_positions():
     """Test mernst CoC with duplicate positions across samples."""
     positions_normalized = [
-        [0.5, 0.2],
-        [0.5, 0.8],
-        [0.5, 0.3],
-        [0.5, 0.7],
-        [0.5, 0.4],
-        [0.5, 0.6],
+        [0.503, 0.217],
+        [0.503, 0.832],
+        [0.503, 0.329],
+        [0.503, 0.712],
+        [0.503, 0.423],
+        [0.503, 0.637],
     ]
     length = 10.0
     compare_coc_implementations(positions_normalized, length, "mernst")
 
 
-# @pytest.mark.skip(reason="mernst implementations use different algorithms")
 @pytest.mark.parametrize("num_intervals", [5, 10, 20])
 def test_coc_mernst_different_intervals(num_intervals):
     """Test mernst CoC with different number of intervals."""
-    positions_normalized = [[0.1, 0.9], [0.2, 0.8], [0.3, 0.7], [0.4, 0.6]]
+    positions_normalized = [
+        [0.103, 0.914],
+        [0.217, 0.832],
+        [0.329, 0.712],
+        [0.423, 0.637],
+    ]
     length = 15.0
     compare_coc_implementations(
         positions_normalized, length, "mernst", num_intervals=num_intervals
@@ -236,31 +243,29 @@ def test_coc_mernst_different_intervals(num_intervals):
 
 
 # Cross-method comparison tests
-@pytest.mark.skip(reason="mwhite has algorithmic differences")
 def test_coc_methods_produce_similar_results():
-    """Test that all three CoC methods produce qualitatively similar results on the same data.
-
-    While the exact values may differ (each method has a different approach),
-    the overall trend should be similar.
-    """
-    positions_normalized = [[0.1, 0.9], [0.2, 0.8], [0.3, 0.7], [0.4, 0.6]]
+    """Compare Python and JavaScript CoC methods on the same data."""
+    positions_normalized = [
+        [0.103, 0.914],
+        [0.217, 0.832],
+        [0.329, 0.712],
+        [0.423, 0.637],
+    ]
     length = 15.0
+    num_intervals = 15
 
     _js_mwhite_x, _js_mwhite_y, py_mwhite_x, py_mwhite_y = compare_coc_implementations(
-        positions_normalized, length, "mwhite"
+        positions_normalized, length, "mwhite", num_intervals=num_intervals
     )
     _js_total_x, _js_total_y, py_total_x, py_total_y = compare_coc_implementations(
-        positions_normalized, length, "total_average"
+        positions_normalized, length, "total_average", num_intervals=num_intervals
     )
     _js_mernst_x, _js_mernst_y, py_mernst_x, py_mernst_y = compare_coc_implementations(
-        positions_normalized, length, "mernst"
+        positions_normalized, length, "mernst", num_intervals=num_intervals
     )
 
-    # All methods should return arrays of the same length (number of intervals)
-    assert len(py_mwhite_y) == len(py_total_y) == len(py_mernst_y), (
-        f"CoC curve lengths differ: mwhite={len(py_mwhite_y)}, "
-        f"total_average={len(py_total_y)}, mernst={len(py_mernst_y)}"
-    )
+    assert len(py_mwhite_y) == len(py_total_y) == num_intervals - 1
+    assert len(py_mernst_y) == num_intervals
 
     # Verify that the x-axis values are reasonable
     for x_vals in [py_mwhite_x, py_total_x, py_mernst_x]:
