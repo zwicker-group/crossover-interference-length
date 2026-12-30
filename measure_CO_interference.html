@@ -128,6 +128,7 @@
 
         .interval-fields-container {
             display: flex;
+            flex-direction: row;
             gap: 20px;
             margin-top: 10px;
         }
@@ -804,11 +805,11 @@ Scale factor for normalized L_int: ${scale_factor}`;
         // Interval Configuration
         let intervalConfigTimeout = null;
 
-            function getIntervalLockMode() {
-                return document.querySelector(
-                    'input[name="interval-lock-mode"]:checked'
-                ).value;
-            }
+        function getIntervalLockMode() {
+            return document.querySelector(
+                'input[name="interval-lock-mode"]:checked'
+            ).value;
+        }
 
         function initIntervalConfiguration() {
             const numberInput = document.getElementById("number_of_intervals");
@@ -893,11 +894,11 @@ Scale factor for normalized L_int: ${scale_factor}`;
             }
         }
 
-            document.addEventListener("DOMContentLoaded", () => {
-                document.getElementById("input_form").addEventListener("submit", (event) => {
-                    event.preventDefault();
-                    calcQuantities();
-                });
+        document.addEventListener("DOMContentLoaded", () => {
+            document.getElementById("input_form").addEventListener("submit", (event) => {
+                event.preventDefault();
+                calcQuantities();
+            });
 
             updateCoCTableHeading();
             initIntervalConfiguration();
@@ -967,11 +968,13 @@ Scale factor for normalized L_int: ${scale_factor}`;
                     <div style="display: flex; flex-direction: column; gap: 5px; margin: 5px 0;">
                         <label>
                             <input type="radio" name="analysis_type" value="mwhite" onchange="updateCoCTableHeading()">
-                            1. Implementation by <a href="https://github.com/mwhite4/MADpatterns/blob/master/interval_analysis.m">M.
+                            1. Implementation by <a
+                                href="https://github.com/mwhite4/MADpatterns/blob/master/interval_analysis.m">M.
                                 White</a>
                         </label>
                         <label>
-                            <input type="radio" name="analysis_type" value="total_average" checked onchange="updateCoCTableHeading()">
+                            <input type="radio" name="analysis_type" value="total_average" checked
+                                onchange="updateCoCTableHeading()">
                             2. Ratio of the observed and expected number of COs with a certain interval distance.
                         </label>
                         <label>
